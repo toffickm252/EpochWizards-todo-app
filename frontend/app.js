@@ -15,6 +15,7 @@ import {
 import {
     addDoc,
     collection,
+    deleteDoc,
     doc,
     getDocs,
     query,
@@ -43,7 +44,22 @@ const listTitle = document.getElementById("list-title");
 const taskCount = document.getElementById("task-count");
 const addTaskButton = document.getElementById("add-task-button");
 const newListButton = document.getElementById("new-list-button");
+const renameListButton = document.getElementById("rename-list-button");
+const deleteListButton = document.getElementById("delete-list-button");
 const profileButton = document.getElementById("profile-button");
+
+
+// Show a clean message when the user has no lists
+function showEmptyListsState() {
+    navigation.replaceChildren();
+    taskList.replaceChildren();
+    taskList.hidden = true;
+    listTitle.textContent = "No lists yet";
+    taskCount.textContent = "Click + New List to create your first list.";
+    addTaskButton.disabled = true;
+    renameListButton.disabled = true;
+    deleteListButton.disabled = true;
+}
 
 
 // ========================================
@@ -60,6 +76,8 @@ async function loadDashboard() {
     taskCount.textContent = "Loading lists...";
     taskList.hidden = true;
     addTaskButton.disabled = true;
+    renameListButton.disabled = true;
+    deleteListButton.disabled = true;
 
     try {
 
@@ -103,18 +121,15 @@ async function loadDashboard() {
 
         // Handle the empty state when there are no lists yet
         if (lists.length === 0) {
-            navigation.replaceChildren();
-            taskList.replaceChildren();
-            taskList.hidden = true;
-            listTitle.textContent = "No lists yet";
-            taskCount.textContent = "Click + New List to create your first list.";
-            addTaskButton.disabled = true;
+            showEmptyListsState();
             return;
         }
 
         // Select the first list and show the dashboard
         selectedList = 0;
         addTaskButton.disabled = false;
+        renameListButton.disabled = false;
+        deleteListButton.disabled = false;
         renderLists();
         renderTasks();
 
@@ -126,6 +141,8 @@ async function loadDashboard() {
         listTitle.textContent = "Tasks";
         taskCount.textContent = "Could not load your dashboard. Check your connection and refresh.";
         addTaskButton.disabled = true;
+        renameListButton.disabled = true;
+        deleteListButton.disabled = true;
 
         // Record the full error in the browser console for troubleshooting
         console.error("Dashboard loading failed:", error);
@@ -146,9 +163,18 @@ function renderLists() {
     lists.forEach((list, index) => {
 
         const button = document.createElement("button");
-
-        button.textContent = list.name;
         button.className = "list-button";
+
+        // Display the list name and its open task count
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = list.name;
+
+        const openCount = list.tasks.filter(task => !task.completed).length;
+        const countSpan = document.createElement("span");
+        countSpan.className = "list-count";
+        countSpan.textContent = String(openCount);
+
+        button.append(nameSpan, countSpan);
 
         // Highlight the selected list
         if (index === selectedList) {
@@ -230,6 +256,7 @@ function renderTasks() {
                 });
 
                 task.completed = nextCompleted;
+                renderLists();
                 renderTasks();
             } catch (error) {
                 // Restore the checkbox so the screen matches what is saved
@@ -275,8 +302,29 @@ function renderTasks() {
             }
         });
 
+        // Create the Delete button
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "danger-button";
+        deleteButton.textContent = "Delete";
+
+        // Delete this task document from Firestore
+        deleteButton.addEventListener("click", async () => {
+            deleteButton.disabled = true;
+
+            try {
+                await deleteDoc(doc(db, "tasks", task.id));
+                currentList.tasks = currentList.tasks.filter(t => t.id !== task.id);
+                renderLists();
+                renderTasks();
+            } catch (error) {
+                deleteButton.disabled = false;
+                console.error("Failed to delete task:", error);
+                alert("Could not delete the task. Please try again.");
+            }
+        });
+
         // Combine the elements into one task row
-        item.append(checkbox, title, editButton);
+        item.append(checkbox, title, editButton, deleteButton);
 
         // Display the row
         taskList.appendChild(item);
@@ -327,6 +375,7 @@ addTaskButton.addEventListener("click", async () => {
             completed: false
         });
 
+        renderLists();
         renderTasks();
     } catch (error) {
         console.error("Failed to add task:", error);
@@ -368,9 +417,11 @@ newListButton.addEventListener("click", async () => {
             tasks: []
         });
 
-        // Select the newly added list and allow adding tasks
+        // Select the newly added list and allow adding tasks, renaming, or deleting
         selectedList = lists.length - 1;
         addTaskButton.disabled = false;
+        renameListButton.disabled = false;
+        deleteListButton.disabled = false;
 
         renderLists();
         renderTasks();
@@ -379,6 +430,98 @@ newListButton.addEventListener("click", async () => {
         alert("Could not save the new list. Please try again.");
     } finally {
         newListButton.disabled = false;
+    }
+});
+
+
+// ========================================
+// Rename List button (saves to Firestore)
+// ========================================
+
+renameListButton.addEventListener("click", async () => {
+
+    // Require a signed-in user and a selected list before renaming
+    const currentList = lists[selectedList];
+    if (!currentUser || !currentList) return;
+
+    const updatedName = prompt("Rename list", currentList.name);
+    const trimmedName = updatedName ? updatedName.trim() : "";
+
+    // Ignore cancelled, empty, or unchanged entries
+    if (!trimmedName || trimmedName === currentList.name) return;
+
+    renameListButton.disabled = true;
+
+    try {
+        // Update only the name field on this list document
+        await updateDoc(doc(db, "lists", currentList.id), {
+            name: trimmedName
+        });
+
+        currentList.name = trimmedName;
+        renderLists();
+        renderTasks();
+    } catch (error) {
+        console.error("Failed to rename list:", error);
+        alert("Could not rename the list. Please try again.");
+    } finally {
+        renameListButton.disabled = false;
+    }
+});
+
+
+// ========================================
+// Delete List button (deletes list + tasks in Firestore)
+// ========================================
+
+deleteListButton.addEventListener("click", async () => {
+
+    // Require a signed-in user and a selected list before deleting
+    const currentList = lists[selectedList];
+    if (!currentUser || !currentList) return;
+
+    const count = currentList.tasks.length;
+    const promptMessage = count > 0
+        ? `Delete "${currentList.name}" and its ${count} ${count === 1 ? "task" : "tasks"}?`
+        : `Delete "${currentList.name}"?`;
+
+    if (!confirm(promptMessage)) return;
+
+    addTaskButton.disabled = true;
+    renameListButton.disabled = true;
+    deleteListButton.disabled = true;
+
+    try {
+        // Delete every task belonging to this list first
+        await Promise.all(
+            currentList.tasks.map(task => deleteDoc(doc(db, "tasks", task.id)))
+        );
+
+        // Delete the list document itself
+        await deleteDoc(doc(db, "lists", currentList.id));
+
+        // Remove the list from memory and update the screen
+        lists.splice(selectedList, 1);
+
+        if (lists.length === 0) {
+            showEmptyListsState();
+        } else {
+            selectedList = Math.min(selectedList, lists.length - 1);
+            addTaskButton.disabled = false;
+            renameListButton.disabled = false;
+            deleteListButton.disabled = false;
+            renderLists();
+            renderTasks();
+        }
+    } catch (error) {
+        console.error("Failed to delete list:", error);
+        alert("Could not delete the list. Please try again.");
+
+        if (lists.length > 0) {
+            addTaskButton.disabled = false;
+            renameListButton.disabled = false;
+            deleteListButton.disabled = false;
+        }
     }
 });
 

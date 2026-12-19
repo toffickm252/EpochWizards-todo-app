@@ -54,6 +54,11 @@ form.addEventListener("submit", async event => {
     const email = emailInput.value.trim();
     const password = passwordInput.value;
 
+    if (!email || !password.trim()) {
+        message.textContent = "Please enter both your email and password.";
+        return;
+    }
+
     message.textContent = "";
     submitButton.disabled = true;
 

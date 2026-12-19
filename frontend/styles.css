@@ -61,16 +61,29 @@ button {
 }
 
 .list-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     text-align: left;
     background: transparent;
     color: #222239;
     border: none;
 }
 
+.list-count {
+    font-size: 13px;
+    color: #595970;
+}
+
 .list-button.active {
     background: #e2dff5;
     color: #403494;
     font-weight: bold;
+}
+
+.list-button.active .list-count {
+    color: #403494;
 }
 
 #new-list-button {
@@ -87,9 +100,39 @@ button {
     background: #fafafa;
 }
 
+.list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.list-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.secondary-button {
+    border: none;
+    background: #e8e5f7;
+    color: #403494;
+}
+
+.danger-button {
+    border: none;
+    background: #fdecea;
+    color: #b71c1c;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 #list-title {
     font-size: 38px;
-    margin-bottom: 8px;
 }
 
 #task-count {

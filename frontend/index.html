@@ -27,7 +27,13 @@
         </aside>
 
         <main class="main-content">
-            <h2 id="list-title">Tasks</h2>
+            <div class="list-header">
+                <h2 id="list-title">Tasks</h2>
+                <div class="list-actions">
+                    <button id="rename-list-button" class="secondary-button">Rename</button>
+                    <button id="delete-list-button" class="danger-button">Delete</button>
+                </div>
+            </div>
             <p id="task-count">Loading lists...</p>
 
             <ul id="task-list"></ul>
