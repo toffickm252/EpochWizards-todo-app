@@ -1,0 +1,114 @@
+/* Include padding and borders in element dimensions */
+* {
+    box-sizing: border-box;
+}
+
+/* Set the overall page appearance */
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    color: #222239;
+    background: #efeff7;
+}
+
+/* Centre the welcome card on the screen */
+.welcome-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+/* Style the white welcome card */
+.welcome-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 32px;
+    background: white;
+    border-radius: 16px;
+    text-align: center;
+
+    /* Add a subtle shadow around the card */
+    box-shadow: 0 8px 24px #1f1f3514;
+}
+
+/* Style the application logo */
+.logo {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    background: #5145b5;
+    color: white;
+    border-radius: 12px;
+    font-size: 28px;
+}
+
+/* Style the Get Started button */
+.primary-button {
+    display: block;
+    margin: 24px 0;
+    padding: 14px;
+    border-radius: 10px;
+    background: #5145b5;
+    color: white;
+    text-decoration: none;
+}
+
+/* Style the button when the mouse moves over it */
+.primary-button:hover {
+    background: #403494;
+}
+
+/* Set the colour of links */
+a {
+    color: #5145b5;
+}
+
+/* Adjust spacing for smaller screens */
+@media (max-width: 480px) {
+    .welcome-card {
+        padding: 24px;
+    }
+}
+
+/* Arrange form fields vertically */
+.account-form {
+    margin-top: 24px;
+    text-align: left;
+}
+
+/* Add space below each field */
+.form-group {
+    margin-bottom: 16px;
+}
+
+/* Style field labels */
+.form-group label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 6px;
+}
+
+/* Make inputs consistent and responsive */
+.form-group input {
+    width: 100%;
+    padding: 12px;
+    font: inherit;
+    border: 1px solid #d0cdeb;
+    border-radius: 10px;
+}
+
+/* Highlight the selected field */
+.form-group input:focus {
+    outline: 2px solid #5145b5;
+    outline-offset: 2px;
+}
+
+/* Make the main button fill the card width */
+.account-form .primary-button {
+    width: 100%;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
