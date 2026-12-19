@@ -5,7 +5,10 @@
     <!-- Set the character encoding -->
     <meta charset="UTF-8">
 
-    <!-- Redirect visitors to the welcome page -->
+    <!-- Redirect visitors to the welcome page immediately -->
+    <script>
+        window.location.replace("./frontend/welcome.html");
+    </script>
     <meta http-equiv="refresh" content="0; url=./frontend/welcome.html">
 
     <!-- Browser tab title -->
@@ -13,8 +16,10 @@
 </head>
 
 <body>
-    <!-- Provide a link if automatic redirection fails -->
-    <a href="./frontend/welcome.html">Open EpochWizards Tasks</a>
+    <!-- Provide a link only if JavaScript is disabled -->
+    <noscript>
+        <a href="./frontend/welcome.html">Open EpochWizards Tasks</a>
+    </noscript>
 </body>
 
 </html>
