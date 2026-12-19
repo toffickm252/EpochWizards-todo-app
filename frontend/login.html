@@ -13,6 +13,9 @@
 
     <!-- Load the shared styles -->
     <link rel="stylesheet" href="welcome-css.css">
+
+    <!-- Connect login form to Firebase Auth -->
+    <script type="module" src="auth.js"></script>
 </head>
 
 <body>
@@ -31,7 +34,7 @@
             <p>Log in to manage your tasks.</p>
 
             <!-- Login form fields -->
-            <form class="account-form">
+            <form class="account-form" data-auth-mode="login">
 
                 <!-- Email field -->
                 <div class="form-group">
@@ -45,8 +48,11 @@
                     <input type="password" id="password" placeholder="Enter your password" required>
                 </div>
 
-                <!-- Visual button for Phase 2 -->
-                <button type="button" class="primary-button">
+                <!-- Error messages appear here -->
+                <p id="auth-message" class="form-message" role="alert"></p>
+
+                <!-- Submit the login form -->
+                <button type="submit" class="primary-button">
                     Log in
                 </button>
 

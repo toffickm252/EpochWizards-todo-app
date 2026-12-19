@@ -112,3 +112,19 @@ a {
     font-weight: bold;
     cursor: pointer;
 }
+
+/* Show form error messages */
+.form-message {
+    margin: 0 0 12px;
+    color: #c62828;
+    font-size: 14px;
+}
+
+.form-message:empty {
+    display: none;
+}
+
+.account-form .primary-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

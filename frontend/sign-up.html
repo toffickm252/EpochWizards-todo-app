@@ -13,6 +13,9 @@
 
     <!-- Load the shared welcome and form styles -->
     <link rel="stylesheet" href="welcome-css.css">
+
+    <!-- Connect sign-up form to Firebase Auth -->
+    <script type="module" src="auth.js"></script>
 </head>
 
 <body>
@@ -31,7 +34,7 @@
             <p>Start organizing your tasks with EpochWizards.</p>
 
             <!-- Sign-up form fields -->
-            <form class="account-form">
+            <form class="account-form" data-auth-mode="signup">
 
                 <!-- Email field -->
                 <div class="form-group">
@@ -42,11 +45,14 @@
                 <!-- Password field -->
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <input type="password" id="password" placeholder="Create a password" required>
+                    <input type="password" id="password" placeholder="Create a password" minlength="6" required>
                 </div>
 
-                <!-- Visual button for Phase 2 -->
-                <button type="button" class="primary-button">
+                <!-- Error messages appear here -->
+                <p id="auth-message" class="form-message" role="alert"></p>
+
+                <!-- Submit the sign-up form -->
+                <button type="submit" class="primary-button">
                     Sign up
                 </button>
 

@@ -1,19 +1,19 @@
 # System Design
 
 ## Frontend
-HTML, CSS and JavaScript.
+HTML, CSS, and JavaScript (ES modules) hosted on GitHub Pages.
 
 Displays the interface and handles user interactions.
 
-## Backend
-Supabase.
+## Authentication
+Firebase Authentication (Email/Password).
 
-Provides user authentication and backend services.
+Manages user sign-up, login, sessions, and logout.
 
 ## Database
-PostgreSQL (Supabase).
+Cloud Firestore.
 
-Stores lists and tasks.
+Stores per-user `lists` and `tasks` collections, protected by Firestore Security Rules.
 
 ## Communication
-JavaScript connects to Supabase to retrieve and update data.
+JavaScript loads the Firebase CDN SDK (`firebase.js`, `auth.js`, `app.js`) to authenticate users and read/write Firestore documents directly.

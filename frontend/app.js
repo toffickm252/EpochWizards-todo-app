@@ -2,8 +2,14 @@
 // Firebase imports
 // ========================================
 
-// Shared Firestore database connection
-import { db } from "./firebase.js";
+// Shared Firebase Auth and Firestore connections
+import { auth, db } from "./firebase.js";
+
+// Firebase Auth helpers
+import {
+    onAuthStateChanged,
+    signOut
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 // Firestore helpers for reading and writing collections (same SDK version as firebase.js)
 import {
@@ -11,13 +17,18 @@ import {
     collection,
     doc,
     getDocs,
-    updateDoc
+    query,
+    updateDoc,
+    where
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 
 // ========================================
 // App state and DOM references
 // ========================================
+
+// Track the signed-in user
+let currentUser = null;
 
 // Store lists loaded from Firestore
 let lists = [];
@@ -41,6 +52,9 @@ const profileButton = document.getElementById("profile-button");
 
 async function loadDashboard() {
 
+    // Require a signed-in user before querying Firestore
+    if (!currentUser) return;
+
     // Show a loading message while data is retrieved
     listTitle.textContent = "Tasks";
     taskCount.textContent = "Loading lists...";
@@ -49,11 +63,18 @@ async function loadDashboard() {
 
     try {
 
-        // Retrieve all documents from the "lists" collection
-        const listSnapshot = await getDocs(collection(db, "lists"));
+        // Retrieve only the signed-in user's lists and tasks
+        const listsQuery = query(
+            collection(db, "lists"),
+            where("userId", "==", currentUser.uid)
+        );
+        const tasksQuery = query(
+            collection(db, "tasks"),
+            where("userId", "==", currentUser.uid)
+        );
 
-        // Retrieve all documents from the "tasks" collection
-        const taskSnapshot = await getDocs(collection(db, "tasks"));
+        const listSnapshot = await getDocs(listsQuery);
+        const taskSnapshot = await getDocs(tasksQuery);
 
         // Turn Firestore list documents into plain objects
         const listRows = listSnapshot.docs.map(listDoc => ({
@@ -278,9 +299,9 @@ function renderTasks() {
 
 addTaskButton.addEventListener("click", async () => {
 
-    // Require a selected list before adding a task
+    // Require a signed-in user and a selected list before adding a task
     const currentList = lists[selectedList];
-    if (!currentList) return;
+    if (!currentUser || !currentList) return;
 
     const title = prompt("Enter a task name");
     const trimmedTitle = title ? title.trim() : "";
@@ -295,7 +316,8 @@ addTaskButton.addEventListener("click", async () => {
         const docRef = await addDoc(collection(db, "tasks"), {
             title: trimmedTitle,
             listId: currentList.id,
-            isDone: false
+            isDone: false,
+            userId: currentUser.uid
         });
 
         // Keep the Firestore document ID so future updates work
@@ -321,6 +343,9 @@ addTaskButton.addEventListener("click", async () => {
 
 newListButton.addEventListener("click", async () => {
 
+    // Require a signed-in user before creating a list
+    if (!currentUser) return;
+
     const name = prompt("Enter a list name");
     const trimmedName = name ? name.trim() : "";
 
@@ -332,7 +357,8 @@ newListButton.addEventListener("click", async () => {
     try {
         // Save the new list document in the "lists" collection
         const docRef = await addDoc(collection(db, "lists"), {
-            name: trimmedName
+            name: trimmedName,
+            userId: currentUser.uid
         });
 
         // Keep the Firestore document ID so tasks can link to it
@@ -361,10 +387,21 @@ newListButton.addEventListener("click", async () => {
 // Profile button
 // ========================================
 
-profileButton.addEventListener("click", () => {
+profileButton.addEventListener("click", async () => {
 
-    // Profile screen is still a placeholder
-    alert("Profile screen coming in a later phase.");
+    // Confirm before signing out
+    const email = currentUser ? currentUser.email : "";
+    const shouldLogOut = confirm(`Signed in as ${email}\n\nLog out?`);
+
+    if (!shouldLogOut) return;
+
+    try {
+        await signOut(auth);
+        window.location.href = "welcome.html";
+    } catch (error) {
+        console.error("Sign-out failed:", error);
+        alert("Could not log out. Please try again.");
+    }
 });
 
 
@@ -372,5 +409,14 @@ profileButton.addEventListener("click", () => {
 // Dashboard startup
 // ========================================
 
-// Load lists and tasks from Firestore when the page opens
-loadDashboard();
+// Require sign-in before loading the dashboard
+onAuthStateChanged(auth, user => {
+    if (!user) {
+        window.location.href = "welcome.html";
+        return;
+    }
+
+    currentUser = user;
+    profileButton.title = user.email || "";
+    loadDashboard();
+});
