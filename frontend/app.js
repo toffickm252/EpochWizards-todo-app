@@ -5,10 +5,13 @@
 // Shared Firestore database connection
 import { db } from "./firebase.js";
 
-// Firestore helpers for reading collections (same SDK version as firebase.js)
+// Firestore helpers for reading and writing collections (same SDK version as firebase.js)
 import {
+    addDoc,
     collection,
-    getDocs
+    doc,
+    getDocs,
+    updateDoc
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 
@@ -53,15 +56,15 @@ async function loadDashboard() {
         const taskSnapshot = await getDocs(collection(db, "tasks"));
 
         // Turn Firestore list documents into plain objects
-        const listRows = listSnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
+        const listRows = listSnapshot.docs.map(listDoc => ({
+            id: listDoc.id,
+            ...listDoc.data()
         }));
 
         // Turn Firestore task documents into plain objects
-        const taskRows = taskSnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
+        const taskRows = taskSnapshot.docs.map(taskDoc => ({
+            id: taskDoc.id,
+            ...taskDoc.data()
         }));
 
         // Group tasks under their matching list using `listId` and `isDone`
@@ -194,10 +197,26 @@ function renderTasks() {
         checkbox.checked = task.completed;
         checkbox.setAttribute("aria-label", task.title);
 
-        // Preview-only update (saving to Firestore comes in the next step)
-        checkbox.addEventListener("change", () => {
-            task.completed = checkbox.checked;
-            renderTasks();
+        // Save completion status to Firestore when the checkbox changes
+        checkbox.addEventListener("change", async () => {
+            const nextCompleted = checkbox.checked;
+            checkbox.disabled = true;
+
+            try {
+                // Update only the isDone field on this task document
+                await updateDoc(doc(db, "tasks", task.id), {
+                    isDone: nextCompleted
+                });
+
+                task.completed = nextCompleted;
+                renderTasks();
+            } catch (error) {
+                // Restore the checkbox so the screen matches what is saved
+                checkbox.checked = task.completed;
+                checkbox.disabled = false;
+                console.error("Failed to update task status:", error);
+                alert("Could not save task status. Please try again.");
+            }
         });
 
         // Display the task title
@@ -209,15 +228,29 @@ function renderTasks() {
         editButton.className = "edit-button";
         editButton.textContent = "Edit";
 
-        // Preview-only edit (saving to Firestore comes in the next step)
-        editButton.addEventListener("click", () => {
+        // Ask for an updated task title and save it to Firestore
+        editButton.addEventListener("click", async () => {
 
             const updatedTitle = prompt("Edit task", task.title);
+            const trimmedTitle = updatedTitle ? updatedTitle.trim() : "";
 
-            // Ignore empty or cancelled entries
-            if (updatedTitle && updatedTitle.trim()) {
-                task.title = updatedTitle.trim();
+            // Ignore cancelled, empty, or unchanged entries
+            if (!trimmedTitle || trimmedTitle === task.title) return;
+
+            editButton.disabled = true;
+
+            try {
+                // Update only the title field on this task document
+                await updateDoc(doc(db, "tasks", task.id), {
+                    title: trimmedTitle
+                });
+
+                task.title = trimmedTitle;
                 renderTasks();
+            } catch (error) {
+                editButton.disabled = false;
+                console.error("Failed to update task title:", error);
+                alert("Could not save the updated task name. Please try again.");
             }
         });
 
@@ -240,42 +273,72 @@ function renderTasks() {
 
 
 // ========================================
-// Add Task button (preview-only for now)
+// Add Task button (saves to Firestore)
 // ========================================
 
-addTaskButton.addEventListener("click", () => {
+addTaskButton.addEventListener("click", async () => {
 
     // Require a selected list before adding a task
-    if (!lists[selectedList]) return;
+    const currentList = lists[selectedList];
+    if (!currentList) return;
 
     const title = prompt("Enter a task name");
+    const trimmedTitle = title ? title.trim() : "";
 
-    // Add the task in memory (saving to Firestore comes in the next step)
-    if (title && title.trim()) {
+    // Ignore cancelled or empty entries
+    if (!trimmedTitle) return;
 
-        lists[selectedList].tasks.push({
-            title: title.trim(),
+    addTaskButton.disabled = true;
+
+    try {
+        // Save the new task document in the "tasks" collection
+        const docRef = await addDoc(collection(db, "tasks"), {
+            title: trimmedTitle,
+            listId: currentList.id,
+            isDone: false
+        });
+
+        // Keep the Firestore document ID so future updates work
+        currentList.tasks.push({
+            id: docRef.id,
+            title: trimmedTitle,
             completed: false
         });
 
         renderTasks();
+    } catch (error) {
+        console.error("Failed to add task:", error);
+        alert("Could not save the new task. Please try again.");
+    } finally {
+        addTaskButton.disabled = false;
     }
 });
 
 
 // ========================================
-// New List button (preview-only for now)
+// New List button (saves to Firestore)
 // ========================================
 
-newListButton.addEventListener("click", () => {
+newListButton.addEventListener("click", async () => {
 
     const name = prompt("Enter a list name");
+    const trimmedName = name ? name.trim() : "";
 
-    // Add a new list in memory (saving to Firestore comes in the next step)
-    if (name && name.trim()) {
+    // Ignore cancelled or empty entries
+    if (!trimmedName) return;
 
+    newListButton.disabled = true;
+
+    try {
+        // Save the new list document in the "lists" collection
+        const docRef = await addDoc(collection(db, "lists"), {
+            name: trimmedName
+        });
+
+        // Keep the Firestore document ID so tasks can link to it
         lists.push({
-            name: name.trim(),
+            id: docRef.id,
+            name: trimmedName,
             tasks: []
         });
 
@@ -285,6 +348,11 @@ newListButton.addEventListener("click", () => {
 
         renderLists();
         renderTasks();
+    } catch (error) {
+        console.error("Failed to create list:", error);
+        alert("Could not save the new list. Please try again.");
+    } finally {
+        newListButton.disabled = false;
     }
 });
 
